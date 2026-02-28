@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guidance for Safe Approach to Barge (2) — Tugboat Manual Ch.4-5</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#06101f;--deep:#0a1a2e;--panel:rgba(8,22,42,0.94);--cyan:#00d4ff;--green:#00ff88;
+  --yellow:#ffd500;--red:#ff4455;--orange:#ff8844;--text:#c8dae8;--muted:#5a7a96}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);font-family:'IBM Plex Sans',sans-serif;color:var(--text)}
+canvas#sea{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+canvas#main{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1}
+
+/* ═══ TOP BAR ═══ */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:14px 28px;background:linear-gradient(180deg,rgba(6,16,31,0.97) 0%,rgba(6,16,31,0.7) 70%,transparent 100%);pointer-events:none}
+.topbar *{pointer-events:auto}
+.logo-area h1{font-family:'Orbitron',sans-serif;font-weight:800;font-size:clamp(0.8em,1.7vw,1.2em);
+  background:linear-gradient(135deg,#00d4ff 0%,#ff8844 50%,#00d4ff 100%);background-size:200% auto;
+  animation:shim 4s linear infinite;-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2.5px}
+@keyframes shim{0%{background-position:200% center}100%{background-position:-200% center}}
+.logo-area .sub{font-size:0.66em;color:var(--muted);letter-spacing:1.5px;margin-top:3px;font-family:'JetBrains Mono',monospace}
+.rpm-badge{font-family:'Orbitron',sans-serif;font-size:0.68em;padding:8px 16px;
+  border:1px solid rgba(255,136,68,0.4);border-radius:8px;background:rgba(255,136,68,0.06);color:var(--orange);
+  letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.rpm-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ═══ TECHNIQUE BADGE ═══ */
+.tech-badge{position:fixed;top:52px;right:auto;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:7px;
+  padding:6px 14px;border-radius:8px;background:rgba(255,136,68,0.08);border:1px solid rgba(255,136,68,0.25);
+  backdrop-filter:blur(10px)}
+.tech-badge .icon{width:22px;height:22px;border-radius:50%;border:2px solid var(--orange);
+  display:flex;align-items:center;justify-content:center;animation:spin 4s linear infinite}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.tech-badge .icon::after{content:'↻';font-size:11px;color:var(--orange)}
+.tech-badge span{font-family:'Orbitron',sans-serif;font-size:0.55em;font-weight:700;color:var(--orange);letter-spacing:2px;text-transform:uppercase}
+
+/* ═══ INFO PANEL ═══ */
+.info-panel{position:fixed;top:72px;left:18px;width:clamp(240px,20vw,300px);z-index:100;
+  background:var(--panel);border:1px solid rgba(255,136,68,0.2);border-radius:14px;padding:0;
+  backdrop-filter:blur(16px);box-shadow:0 8px 40px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.03);overflow:hidden}
+.panel-header{padding:12px 16px 10px;background:linear-gradient(135deg,rgba(255,136,68,0.08),rgba(0,212,255,0.04));
+  border-bottom:1px solid rgba(255,136,68,0.1)}
+.phase-tag{font-family:'JetBrains Mono',monospace;font-size:0.58em;font-weight:600;color:var(--orange);
+  letter-spacing:2.5px;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.phase-tag::before{content:'';width:16px;height:2px;background:var(--orange);border-radius:1px}
+.phase-name{font-family:'Orbitron',sans-serif;font-size:clamp(0.75em,1.1vw,0.95em);font-weight:700;color:#fff;line-height:1.3}
+.panel-body{padding:12px 16px}
+.panel-desc{font-size:0.72em;color:#8aaccc;line-height:1.65;margin-bottom:12px;white-space:pre-line}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pm{padding:7px 8px;border-radius:7px;text-align:center;background:rgba(255,136,68,0.04);border:1px solid rgba(255,136,68,0.1)}
+.pm-k{font-family:'JetBrains Mono',monospace;font-size:0.5em;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.pm-v{font-family:'Orbitron',sans-serif;font-size:0.75em;font-weight:700;color:var(--green)}
+.pm-v.y{color:var(--yellow)}.pm-v.r{color:var(--red)}.pm-v.c{color:var(--cyan)}.pm-v.o{color:var(--orange)}
+
+/* ═══ ESSENTIAL BOX ═══ */
+.ess-box{position:fixed;bottom:100px;right:18px;width:clamp(260px,22vw,330px);z-index:100;
+  background:rgba(35,18,5,0.92);border:1px solid rgba(255,200,0,0.25);border-radius:14px;
+  padding:16px 18px;backdrop-filter:blur(12px);opacity:0;transform:translateY(10px);transition:all 0.5s;pointer-events:none}
+.ess-box.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.ess-box h4{font-family:'Orbitron',sans-serif;font-size:0.6em;font-weight:700;color:var(--yellow);
+  letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.ess-box h4::before{content:'⚠'}
+.ess-box p{font-size:0.7em;color:#c0a060;line-height:1.65}
+
+/* ═══ CAUTION BOX ═══ */
+.caution-box{position:fixed;bottom:100px;right:18px;width:clamp(260px,22vw,330px);z-index:100;
+  background:rgba(40,8,8,0.92);border:1px solid rgba(255,68,85,0.3);border-radius:14px;
+  padding:16px 18px;backdrop-filter:blur(12px);opacity:0;transform:translateY(10px);transition:all 0.5s;pointer-events:none}
+.caution-box.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.caution-box h4{font-family:'Orbitron',sans-serif;font-size:0.6em;font-weight:700;color:var(--red);
+  letter-spacing:2.5px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.caution-box h4::before{content:'🚨'}
+.caution-box p{font-size:0.7em;color:#cc8888;line-height:1.65}
+
+/* ═══ CONTROLS ═══ */
+.ctrl-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:10px;
+  background:var(--panel);border:1px solid rgba(255,136,68,0.2);border-radius:60px;padding:8px 22px;
+  backdrop-filter:blur(16px);box-shadow:0 6px 30px rgba(0,0,0,0.4)}
+.cb{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(255,136,68,0.4);background:rgba(255,136,68,0.05);
+  color:var(--orange);font-size:0.95em;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.cb:hover{background:rgba(255,136,68,0.15);border-color:var(--orange);box-shadow:0 0 14px rgba(255,136,68,0.2)}
+.cb:active{transform:scale(0.9)}
+.cb.off{opacity:0.25;pointer-events:none}
+.cb.auto-on{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.08)}
+.dots{display:flex;gap:7px;margin:0 8px}
+.dt{width:9px;height:9px;border-radius:50%;cursor:pointer;background:rgba(255,136,68,0.15);border:1px solid rgba(255,136,68,0.25);transition:all 0.35s}
+.dt.on{background:var(--orange);box-shadow:0 0 10px var(--orange);transform:scale(1.25)}
+.dt:hover{background:rgba(255,136,68,0.4)}
+.cnt{font-family:'Orbitron',sans-serif;font-size:0.68em;color:var(--muted);min-width:54px;text-align:center}
+.auto-tag{font-family:'JetBrains Mono',monospace;font-size:0.52em;color:var(--green);letter-spacing:2px;opacity:0;transition:opacity 0.3s}
+.auto-tag.on{opacity:1}
+.copy{position:fixed;bottom:4px;right:18px;font-size:0.55em;color:#1e3450;z-index:50;letter-spacing:0.8px;font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+<canvas id="main"></canvas>
+
+<div class="topbar">
+  <div class="logo-area">
+    <h1>Guidance for Safe Approach to Barge (2)</h1>
+    <div class="sub">TUGBOAT MANUAL &bull; Part 1 Chapter 4-5 &bull; Turning Inertia Method</div>
+  </div>
+  <div class="rpm-badge"><div class="dot"></div>RPM FIXED: 450 ~ 500</div>
+</div>
+
+<div class="tech-badge">
+  <div class="icon"></div>
+  <span>Turning Inertia Approach</span>
+</div>
+
+<div class="info-panel" id="infoPanel">
+  <div class="panel-header">
+    <div class="phase-tag" id="pTag">Phase 1 of 8</div>
+    <div class="phase-name" id="pName">Loading…</div>
+  </div>
+  <div class="panel-body">
+    <div class="panel-desc" id="pDesc"></div>
+    <div class="params" id="pParams"></div>
+  </div>
+</div>
+
+<div class="ess-box" id="essBox">
+  <h4>Essential Knowledge</h4>
+  <p>Master the Z &amp; REX-PELLER SYSTEM: From STEERING NEUTRAL, understand CLUTCH "ON/OFF" and CPP angle control. At higher CPP angles, use SPEED BRAKING to decelerate safely.</p>
+</div>
+
+<div class="caution-box" id="cautionBox">
+  <h4>Caution — Advanced Technique</h4>
+  <p>This method uses forward momentum and turning inertia for berthing. It requires strong awareness of distance, speed, and precise thrust direction control. Extensive practice is necessary.</p>
+</div>
+
+<div class="ctrl-bar">
+  <button class="cb" id="bPrev" onclick="go(-1)">&#9664;</button>
+  <div class="dots" id="dots"></div>
+  <button class="cb" id="bNext" onclick="go(1)">&#9654;</button>
+  <div style="width:1px;height:22px;background:rgba(255,136,68,0.15);margin:0 2px"></div>
+  <button class="cb" id="bAuto" onclick="toggleAuto()">&#9654;&#9654;</button>
+  <div class="auto-tag" id="aTag">AUTO</div>
+  <div class="cnt" id="cnt">1/8</div>
+</div>
+
+<div class="copy">Copyright by Lee Gi-Young &bull; Busan, Korea</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// PHASE DATA — Ch.4-5: Turning Inertia Approach
+// The tug goes straight right → initiates starboard turn →
+// uses turning inertia to swing alongside the barge (top).
+// ═══════════════════════════════════════════════════════════
+const PH = [
+  { tag:"PHASE 1 OF 8", name:"Cruising — Full Ahead",
+    desc:"The tugboat proceeds at cruising speed toward the barge area.\nBoth steering angles set to AH 90° (Ahead), CPP at 20° on both sides.\n\nGovernor handle is FIXED at RPM 450~500 — do not touch throughout the entire maneuver.",
+    params:[
+      {k:"Steering",v:"AH BOTH 90°",c:"c"},{k:"CPP Angle",v:"BOTH 20°",c:"c"},
+      {k:"Speed",v:"5~6 Knots",c:"o"},{k:"RPM",v:"BOTH 500",c:"y"}],
+    tx:0.06, ty:0.80, tr:0, sp:1.0, showEss:true,
+    pStr:90, sStr:90, pCPP:20, sCPP:20, rpm:500, mode:'AH' },
+
+  { tag:"PHASE 2 OF 8", name:"Straight Run — Maintaining Speed",
+    desc:"Continue straight ahead at 5~6 knots. Maintain both steering at AH 90° and CPP at 20°.\n\nPrepare to initiate the turning maneuver as the barge approaches on the starboard side.",
+    params:[
+      {k:"Steering",v:"AH BOTH 90°",c:"c"},{k:"CPP Angle",v:"BOTH 20°",c:"c"},
+      {k:"Speed",v:"5~6 Knots",c:"o"},{k:"RPM",v:"BOTH 500",c:"y"}],
+    tx:0.24, ty:0.80, tr:0, sp:0.9,
+    pStr:90, sStr:90, pCPP:20, sCPP:20, rpm:500, mode:'AH' },
+
+  { tag:"PHASE 3 OF 8", name:"Initiate Turn — 250 m",
+    desc:"At approximately 250 m from the target position, begin the starboard turn.\n\nReduce PORT steering to AH 80° while keeping STBD at AH 90°. This differential creates a gradual turn to starboard.\n\nThe ship begins using its TURNING INERTIA.",
+    params:[
+      {k:"STR Port",v:"AH 80°",c:"y"},{k:"STR Stbd",v:"AH 90°",c:"c"},
+      {k:"CPP Angle",v:"BOTH 20°",c:"c"},{k:"Distance",v:"≈ 250 m",c:""}],
+    tx:0.42, ty:0.76, tr:-15, sp:0.75, showCaution:true,
+    pStr:80, sStr:90, pCPP:20, sCPP:20, rpm:500, mode:'AH' },
+
+  { tag:"PHASE 4 OF 8", name:"Deepening Turn — 30 m",
+    desc:"At approximately 30 m, increase the turn rate.\n\nPort steering reduced to AH 70°, starboard remains at AH 90°. The vessel is now turning firmly to starboard using combined thrust differential and turning inertia.\n\nThe curved arrow indicates the direction of turning inertia.",
+    params:[
+      {k:"STR Port",v:"AH 70°",c:"y"},{k:"STR Stbd",v:"AH 90°",c:"c"},
+      {k:"CPP Angle",v:"BOTH 20°",c:"c"},{k:"Distance",v:"≈ 30 m",c:"y"}],
+    tx:0.56, ty:0.62, tr:-45, sp:0.5,
+    pStr:70, sStr:90, pCPP:20, sCPP:20, rpm:500, mode:'AH' },
+
+  { tag:"PHASE 5 OF 8", name:"Neutralize Steering — 20 m",
+    desc:"At approximately 20 m, neutralize both steering angles to 0°.\n\nReduce CPP: Port to 5°, Starboard to 10°.\nThe vessel is now coasting on turning inertia alone — no active thrust steering.\n\nThe differential CPP (P5/S10) creates a slight braking asymmetry.",
+    params:[
+      {k:"STR Both",v:"0° (Neutral)",c:"y"},{k:"CPP Port",v:"5°",c:"y"},
+      {k:"CPP Stbd",v:"10°",c:"o"},{k:"Distance",v:"≈ 20 m",c:"y"}],
+    tx:0.66, ty:0.44, tr:-65, sp:0.25,
+    pStr:0, sStr:0, pCPP:5, sCPP:10, rpm:500, mode:'N' },
+
+  { tag:"PHASE 6 OF 8", name:"Close Approach — Observe Gaps",
+    desc:"While observing bow and starboard-side distances to the barge:\n\n→ Use Port CPP at 20° to arrest forward thrust and control the closing rate.\n→ Fine-tune the gap between tugboat and barge by adjusting CPP angles.",
+    params:[
+      {k:"Steering",v:"0°",c:""},{k:"CPP Port",v:"20° (Brake)",c:"r"},
+      {k:"Method",v:"Gap Control",c:"o"},{k:"Distance",v:"Closing",c:"y"}],
+    tx:0.68, ty:0.28, tr:-78, sp:0.1,
+    pStr:0, sStr:0, pCPP:20, sCPP:5, rpm:500, mode:'N' },
+
+  { tag:"PHASE 7 OF 8", name:"Final Position — 40 m Along Barge",
+    desc:"At approximately 40 m along the barge side:\n\nSteering both at 0°, CPP both reduced to 5°.\n\nThe vessel has used turning inertia to swing into position parallel to the barge. Minimal thrust maintains position.",
+    params:[
+      {k:"STR Both",v:"0°",c:""},{k:"CPP Both",v:"5°",c:"y"},
+      {k:"Along Dist",v:"≈ 40 m",c:""},{k:"RPM",v:"BOTH 500",c:"y"}],
+    tx:0.76, ty:0.165, tr:-25, sp:0.03,
+    pStr:0, sStr:0, pCPP:5, sCPP:5, rpm:500, mode:'N' },
+
+  { tag:"PHASE 8 OF 8", name:"Alongside — Secured",
+    desc:"Final berthing alongside the barge.\n\nSteering: AS Port 70°, AS Stbd 90° (Astern).\nCPP both at 15° — gentle astern thrust to hold position against the barge.\n\nThe turning inertia maneuver is complete. The vessel is now secured alongside.",
+    params:[
+      {k:"STR Port",v:"AS 70°",c:"c"},{k:"STR Stbd",v:"AS 90°",c:"c"},
+      {k:"CPP Both",v:"15°",c:""},{k:"Status",v:"SECURED",c:""}],
+    tx:0.82, ty:0.148, tr:0, sp:0, showEss:true,
+    pStr:70, sStr:90, pCPP:15, sCPP:15, rpm:500, mode:'AS' },
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let cur=0, frame=0, autoPlay=false, autoTmr=null;
+let tug={x:0.06,y:0.80,r:0}; // r is in radians: 0=right, -PI/2=up
+
+const sea=document.getElementById('sea'), sCtx=sea.getContext('2d');
+const cv=document.getElementById('main'), ctx=cv.getContext('2d');
+
+function resize(){sea.width=cv.width=innerWidth;sea.height=cv.height=innerHeight}
+resize();addEventListener('resize',resize);
+function lerp(a,b,t){return a+(b-a)*t}
+
+// ═══════════════════════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════════════════════
+function upUI(){
+  const p=PH[cur];
+  document.getElementById('pTag').textContent=p.tag;
+  document.getElementById('pName').textContent=p.name;
+  document.getElementById('pDesc').textContent=p.desc;
+  document.getElementById('cnt').textContent=`${cur+1}/${PH.length}`;
+  document.getElementById('pParams').innerHTML=p.params.map(o=>
+    `<div class="pm"><div class="pm-k">${o.k}</div><div class="pm-v ${o.c}">${o.v}</div></div>`).join('');
+  document.getElementById('dots').innerHTML=PH.map((_,i)=>
+    `<div class="dt ${i===cur?'on':''}" onclick="goTo(${i})"></div>`).join('');
+  document.getElementById('bPrev').classList.toggle('off',cur===0);
+  document.getElementById('essBox').classList.toggle('show',!!p.showEss);
+  document.getElementById('cautionBox').classList.toggle('show',!!p.showCaution);
+}
+function go(d){const n=cur+d;if(n>=0&&n<PH.length){cur=n;upUI()}else if(autoPlay)toggleAuto()}
+function goTo(i){cur=i;upUI()}
+function toggleAuto(){
+  autoPlay=!autoPlay;
+  document.getElementById('aTag').classList.toggle('on',autoPlay);
+  document.getElementById('bAuto').classList.toggle('auto-on',autoPlay);
+  if(autoPlay)autoTmr=setInterval(()=>go(1),5000);else clearInterval(autoTmr);
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')go(1);
+  else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key==='a')toggleAuto();
+});
+
+// ═══════════════════════════════════════════════════════════
+// WATER
+// ═══════════════════════════════════════════════════════════
+let sf=0;
+function drawSea(){
+  const W=sea.width,H=sea.height;
+  const g=sCtx.createRadialGradient(W*0.7,H*0.3,0,W*0.5,H*0.5,W*0.85);
+  g.addColorStop(0,'#0c2540');g.addColorStop(0.5,'#081d35');g.addColorStop(1,'#050e1c');
+  sCtx.fillStyle=g;sCtx.fillRect(0,0,W,H);
+  const st=14;
+  for(let x=0;x<W;x+=st)for(let y=0;y<H;y+=st){
+    const s=0.007;
+    let v=Math.sin(x*s*1.3+sf*0.008+Math.sin(y*s*0.8+sf*0.004)*1.6)
+         +Math.sin(y*s*1.1-sf*0.006+Math.sin(x*s*0.6-sf*0.005)*1.3)
+         +Math.sin((x+y)*s*0.6+sf*0.005)*0.7;
+    v=(v+3)/6;
+    if(v>0.6){const b=(v-0.6)/0.4;
+      sCtx.fillStyle=`rgba(${30+b*50|0},${110+b*55|0},${170+b*40|0},${(b*0.08).toFixed(3)})`;
+      sCtx.fillRect(x,y,st,st);}
+  }
+  for(let i=0;i<10;i++){
+    const sx=(Math.sin(sf*0.002+i*1.8)*0.5+0.5)*W;
+    const sy=(Math.cos(sf*0.003+i*2.4)*0.5+0.5)*H;
+    const p=Math.sin(sf*0.04+i)*0.5+0.5;
+    if(p>0.65){const gr=sCtx.createRadialGradient(sx,sy,0,sx,sy,p*6);
+      gr.addColorStop(0,`rgba(180,220,255,${p*0.3})`);gr.addColorStop(1,'rgba(80,150,230,0)');
+      sCtx.fillStyle=gr;sCtx.beginPath();sCtx.arc(sx,sy,p*6,0,Math.PI*2);sCtx.fill();}
+  }
+  sf++;
+}
+setInterval(drawSea,50);
+
+// ═══════════════════════════════════════════════════════════
+// MAIN DRAW
+// ═══════════════════════════════════════════════════════════
+
+function getBargePos(W,H){
+  // Barge is at top, oriented horizontally (long side horizontal)
+  return {x:W*0.72, y:H*0.10, w:W*0.35, h:H*0.06};
+}
+
+function drawBarge(W,H){
+  const b=getBargePos(W,H);
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.2)';
+  ctx.beginPath();ctx.roundRect(b.x-b.w/2+4, b.y-b.h/2+4, b.w, b.h, 4);ctx.fill();
+  // Body
+  const bg=ctx.createLinearGradient(0,b.y-b.h/2,0,b.y+b.h/2);
+  bg.addColorStop(0,'#283848');bg.addColorStop(0.5,'#2e4458');bg.addColorStop(1,'#243648');
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.roundRect(b.x-b.w/2, b.y-b.h/2, b.w, b.h, 4);ctx.fill();
+  ctx.strokeStyle='rgba(160,180,200,0.35)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.roundRect(b.x-b.w/2, b.y-b.h/2, b.w, b.h, 4);ctx.stroke();
+  // Deck lines
+  ctx.strokeStyle='rgba(140,160,180,0.1)';ctx.lineWidth=0.7;
+  for(let i=1;i<8;i++){
+    const xx=b.x-b.w/2+(b.w/8)*i;
+    ctx.beginPath();ctx.moveTo(xx,b.y-b.h/2+3);ctx.lineTo(xx,b.y+b.h/2-3);ctx.stroke();
+  }
+  // Fenders (bottom side)
+  for(let i=0;i<6;i++){
+    const fx=b.x-b.w*0.38+(b.w*0.76/5)*i;
+    ctx.fillStyle='rgba(255,210,0,0.4)';
+    ctx.beginPath();ctx.roundRect(fx-5,b.y+b.h/2,10,5,2);ctx.fill();
+  }
+  // Label
+  ctx.font='700 clamp(10px,1vw,14px) Orbitron,sans-serif';
+  ctx.fillStyle='rgba(160,180,200,0.3)';ctx.textAlign='center';
+  ctx.fillText('B A R G E',b.x,b.y+3);
+
+  // Phase 8: Berthing contact glow between barge stbd (bottom) and tug port (top)
+  if(cur===7){
+    const contactY=b.y+b.h/2+5;
+    const tugCX=W*tug.x;
+    const contactLeft=tugCX-26, contactRight=tugCX+26;
+    const pulse=0.4+Math.sin(frame*0.06)*0.3;
+    // Glowing contact line
+    ctx.save();
+    const cg=ctx.createLinearGradient(contactLeft,contactY,contactRight,contactY);
+    cg.addColorStop(0,'rgba(255,210,80,0)');cg.addColorStop(0.2,`rgba(255,210,80,${pulse*0.5})`);
+    cg.addColorStop(0.5,`rgba(255,210,80,${pulse*0.7})`);
+    cg.addColorStop(0.8,`rgba(255,210,80,${pulse*0.5})`);cg.addColorStop(1,'rgba(255,210,80,0)');
+    ctx.strokeStyle=cg;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(contactLeft,contactY);ctx.lineTo(contactRight,contactY);ctx.stroke();
+    // "SECURED" badge
+    ctx.font='bold clamp(8px,0.8vw,11px) Orbitron,sans-serif';
+    ctx.fillStyle=`rgba(0,255,136,${0.5+pulse*0.3})`;ctx.textAlign='center';
+    ctx.fillText('✓ ALONGSIDE SECURED',tugCX,contactY+16);
+    ctx.restore();
+  }
+}
+
+// Approach path: straight then curve up
+const PATH_PTS=[
+  {x:0.06,y:0.80},{x:0.24,y:0.80},{x:0.42,y:0.76},
+  {x:0.56,y:0.62},{x:0.66,y:0.44},{x:0.68,y:0.28},
+  {x:0.76,y:0.165},{x:0.82,y:0.148}
+];
+
+function drawPath(W,H){
+  ctx.save();ctx.setLineDash([7,5]);
+  ctx.strokeStyle='rgba(255,136,68,0.18)';ctx.lineWidth=1.5;
+  ctx.beginPath();
+  const pts=PATH_PTS.map(p=>({x:W*p.x,y:H*p.y}));
+  ctx.moveTo(pts[0].x,pts[0].y);
+  // Straight for first 2 points, then smooth curve
+  ctx.lineTo(pts[1].x,pts[1].y);
+  // Smooth Bezier through the curve
+  for(let i=2;i<pts.length;i++){
+    const p0=pts[i-1],p1=pts[i];
+    const cpx=(p0.x+p1.x)/2, cpy=(p0.y+p1.y)/2;
+    ctx.quadraticCurveTo(p0.x,p0.y,cpx,cpy);
+  }
+  ctx.lineTo(pts[pts.length-1].x,pts[pts.length-1].y);
+  ctx.stroke();ctx.setLineDash([]);ctx.restore();
+}
+
+function drawDistMarkers(W,H){
+  const marks=[
+    {label:"≈ 250 m",x:0.42,y:0.76,col:'rgba(255,136,68,0.25)'},
+    {label:"≈ 30 m",x:0.56,y:0.62,col:'rgba(0,212,255,0.25)'},
+    {label:"≈ 20 m",x:0.66,y:0.44,col:'rgba(255,213,0,0.25)'},
+    {label:"≈ 40 m along",x:0.76,y:0.165,col:'rgba(0,255,136,0.25)'},
+  ];
+  marks.forEach(m=>{
+    const mx=W*m.x, my=H*m.y;
+    // Small cross marker
+    ctx.strokeStyle=m.col.replace('0.25','0.4');ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(mx-6,my);ctx.lineTo(mx+6,my);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mx,my-6);ctx.lineTo(mx,my+6);ctx.stroke();
+    // Label
+    ctx.font='600 clamp(8px,0.7vw,11px) Orbitron,sans-serif';
+    ctx.fillStyle=m.col.replace('0.25','0.5');ctx.textAlign='center';
+    ctx.fillText(m.label,mx,my-12);
+  });
+}
+
+// Draw turning inertia arc indicator
+function drawInertiaArc(W,H){
+  if(cur<2||cur>5) return;
+  // Arc center near the turn
+  const cx=W*0.58, cy=H*0.55;
+  const r=W*0.12;
+  const pulse=0.5+Math.sin(frame*0.03)*0.5;
+
+  ctx.save();
+  ctx.strokeStyle=`rgba(255,136,68,${0.12+pulse*0.12})`;
+  ctx.lineWidth=1.5;
+  ctx.setLineDash([4,3]);
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,-Math.PI*0.8,-Math.PI*0.1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrowhead at the end of arc
+  const endAngle=-Math.PI*0.1;
+  const ax=cx+Math.cos(endAngle)*r, ay=cy+Math.sin(endAngle)*r;
+  ctx.beginPath();
+  ctx.moveTo(ax,ay);
+  ctx.lineTo(ax-8,ay-8);
+  ctx.moveTo(ax,ay);
+  ctx.lineTo(ax+4,ay-10);
+  ctx.strokeStyle=`rgba(255,136,68,${0.2+pulse*0.15})`;
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+
+  // Label
+  ctx.font=`500 clamp(8px,0.7vw,10px) "IBM Plex Sans",sans-serif`;
+  ctx.fillStyle=`rgba(255,136,68,${0.3+pulse*0.2})`;
+  ctx.textAlign='center';
+  ctx.fillText('Turning Inertia',cx,cy-r-8);
+  ctx.fillText('Direction →',cx,cy-r+5);
+  ctx.restore();
+}
+
+function drawTugboat(W,H){
+  const p=PH[cur];
+  tug.x=lerp(tug.x,p.tx,0.025);
+  tug.y=lerp(tug.y,p.ty,0.025);
+
+  // Heading from phase target tr (degrees → radians)
+  const targetRot=p.tr*Math.PI/180;
+  let diff=targetRot-tug.r;
+  while(diff>Math.PI)diff-=2*Math.PI;
+  while(diff<-Math.PI)diff+=2*Math.PI;
+  tug.r+=diff*0.04;
+
+  const tx=W*tug.x, ty=H*tug.y, rot=tug.r;
+  ctx.save();ctx.translate(tx,ty);ctx.rotate(rot);
+
+  const L=52,B=18,hL=L/2,hB=B/2;
+
+  // Hull — orange tugboat
+  ctx.beginPath();ctx.moveTo(-hL,-hB);ctx.lineTo(hL-12,-hB);
+  ctx.quadraticCurveTo(hL+4,-hB,hL+4,0);ctx.quadraticCurveTo(hL+4,hB,hL-12,hB);
+  ctx.lineTo(-hL,hB);ctx.closePath();
+  const hg=ctx.createLinearGradient(0,-hB,0,hB);
+  hg.addColorStop(0,'#e8a848');hg.addColorStop(0.5,'#d08830');hg.addColorStop(1,'#b87028');
+  ctx.fillStyle=hg;ctx.fill();
+  ctx.strokeStyle='#c08040';ctx.lineWidth=1.3;ctx.stroke();
+
+  // Inner hull line
+  ctx.beginPath();ctx.moveTo(-hL+3,-hB+2.5);ctx.lineTo(hL-14,-hB+2.5);
+  ctx.quadraticCurveTo(hL+1,-hB+2.5,hL+1,0);ctx.quadraticCurveTo(hL+1,hB-2.5,hL-14,hB-2.5);
+  ctx.lineTo(-hL+3,hB-2.5);ctx.closePath();ctx.strokeStyle='rgba(200,140,60,0.35)';ctx.lineWidth=0.7;ctx.stroke();
+
+  // Wheelhouse
+  ctx.fillStyle='rgba(180,120,50,0.55)';ctx.strokeStyle='#d0a050';ctx.lineWidth=0.9;
+  ctx.beginPath();ctx.roundRect(2,-6,14,12,2);ctx.fill();ctx.stroke();
+  // Windows
+  ctx.strokeStyle='rgba(255,220,160,0.45)';ctx.lineWidth=0.7;
+  for(let i=0;i<3;i++)ctx.strokeRect(4+i*3.5,-4.5,2.5,3.5);
+  // Mast
+  ctx.strokeStyle='#d0a050';ctx.lineWidth=0.9;
+  ctx.beginPath();ctx.moveTo(10,-6);ctx.lineTo(10,-11);ctx.stroke();
+  ctx.beginPath();ctx.arc(10,-12,1.3,0,Math.PI*2);ctx.fillStyle='#f0c070';ctx.fill();
+
+  // Forward equipment
+  ctx.fillStyle='rgba(180,100,40,0.5)';ctx.fillRect(-5,-5,5,4);ctx.strokeRect(-5,-5,5,4);
+  ctx.fillStyle='#b0a060';ctx.fillRect(-5,-3.5,5,1.2);
+
+  // Stern equipment
+  ctx.fillStyle='rgba(200,140,60,0.45)';ctx.fillRect(-14,-4,8,8);ctx.strokeRect(-14,-4,8,8);
+
+  // Fenders
+  ctx.fillStyle='rgba(140,80,30,0.45)';
+  for(let i=0;i<3;i++){const fx=-8+i*10;
+    ctx.beginPath();ctx.ellipse(fx,-hB+1,2.5,1.2,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(fx,hB-1,2.5,1.2,0,0,Math.PI*2);ctx.fill();}
+
+  // (Azimuth thruster nozzles drawn separately in drawPropWash)
+
+  // Bow light
+  const bl=0.6+Math.sin(frame*0.06)*0.3;
+  ctx.beginPath();ctx.arc(hL+2,0,1.8,0,Math.PI*2);
+  ctx.fillStyle=`rgba(0,255,136,${bl})`;ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPhaseRing(W,H){
+  const p=PH[cur];
+  const cx=W*p.tx, cy=H*p.ty;
+  const pulse=0.5+Math.sin(frame*0.04)*0.5;
+  ctx.beginPath();ctx.arc(cx,cy,30+pulse*12,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(255,136,68,${0.1+pulse*0.12})`;ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,16,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(0,255,136,${0.05+pulse*0.05})`;ctx.lineWidth=0.7;ctx.stroke();
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROPELLER WASH — ASD Tug Nozzle Formula
+// Port nozzle: (270 - lv) % 360, Stbd nozzle: (90 + lv) % 360
+// lv = steering angle (AH=positive, 0~90)
+// ═══════════════════════════════════════════════════════════
+// AH (Ahead): water goes aft → ship moves forward
+//   Port=(270-lv), Stbd=(90+lv)
+// AS (Astern): water goes forward → ship brakes/reverses
+//   Port=(90-lv+360)%360, Stbd=(270+lv)%360  [= AH + 180°]
+function getPortNozzle(lv,mode){
+  if(mode==='AS') return((90-lv)%360+360)%360;
+  return((270-lv)%360+360)%360;
+}
+function getStbdNozzle(lv,mode){
+  if(mode==='AS') return((270+lv)%360+360)%360;
+  return((90+lv)%360+360)%360;
+}
+
+function drawPropWash(W,H){
+  const p=PH[cur];
+  const tx=W*tug.x, ty=H*tug.y, rot=tug.r;
+  const D=Math.PI/180;
+  const cA=Math.cos(rot),sA=Math.sin(rot);
+  const sternX=-26, portY=-7, stbdY=7;
+  const ppx=tx+cA*sternX-sA*portY;
+  const ppy=ty+sA*sternX+cA*portY;
+  const spx=tx+cA*sternX-sA*stbdY;
+  const spy=ty+sA*sternX+cA*stbdY;
+  const rpmF=Math.max(0.3,(p.rpm-200)/500);
+  const m=p.mode||'AH';
+
+  // Port azimuth — CPP controls thrust magnitude
+  const pNozAngle=rot+getPortNozzle(p.pStr,m)*D;
+  const pPower=(p.pCPP/20)*rpmF;
+  drawAzimuthCone(ppx,ppy,pNozAngle,pPower,'PORT');
+
+  // Stbd azimuth
+  const sNozAngle=rot+getStbdNozzle(p.sStr,m)*D;
+  const sPower=(p.sCPP/20)*rpmF;
+  drawAzimuthCone(spx,spy,sNozAngle,sPower,'STBD');
+}
+
+// ═══════════════════════════════════════════════════════════
+// AZIMUTH CONE — translucent ice-blue funnel with splash crown
+// Matches reference: narrow at prop, wide spray at output
+// ═══════════════════════════════════════════════════════════
+function drawAzimuthCone(ox,oy,angle,power,side){
+  if(power<0.02) return;
+  const isPort=side==='PORT';
+  const t=Date.now()*0.005;
+
+  ctx.save();
+  ctx.translate(ox,oy);
+  ctx.rotate(angle);
+
+  // Dimensions scale with power
+  const coneLen=22+power*50;
+  const nearHalf=3;
+  const farHalf=6+power*10;
+
+  // ── 1. Outer glow behind cone ──
+  ctx.globalAlpha=0.08*power;
+  const outerG=ctx.createRadialGradient(coneLen*0.5,0,0,coneLen*0.5,0,coneLen*0.7);
+  outerG.addColorStop(0,'rgba(140,210,255,0.3)');outerG.addColorStop(1,'rgba(100,180,240,0)');
+  ctx.fillStyle=outerG;
+  ctx.beginPath();ctx.arc(coneLen*0.5,0,coneLen*0.7,0,Math.PI*2);ctx.fill();
+
+  // ── 2. Main cone body (translucent gradient) ──
+  const bodyG=ctx.createLinearGradient(0,0,coneLen,0);
+  bodyG.addColorStop(0,'rgba(160,210,250,0.65)');
+  bodyG.addColorStop(0.3,'rgba(130,195,245,0.5)');
+  bodyG.addColorStop(0.6,'rgba(110,185,240,0.3)');
+  bodyG.addColorStop(0.85,'rgba(90,170,235,0.12)');
+  bodyG.addColorStop(1,'rgba(80,160,230,0)');
+
+  ctx.globalAlpha=0.85;
+  ctx.fillStyle=bodyG;
+  ctx.beginPath();
+  ctx.moveTo(0,-nearHalf);
+  ctx.lineTo(coneLen*0.85,-farHalf);
+
+  // Splash crown at output end (jagged water edges)
+  const crownCount=7;
+  for(let i=0;i<=crownCount;i++){
+    const frac=i/crownCount;
+    const y=-farHalf+farHalf*2*frac;
+    const spike=(i%2===0)?4+power*6:1;
+    const jitter=Math.sin(t*3+i*2.1)*1.5;
+    ctx.lineTo(coneLen*0.85+spike+jitter, y);
+  }
+
+  ctx.lineTo(coneLen*0.85,farHalf);
+  ctx.lineTo(0,nearHalf);
+  ctx.closePath();
+  ctx.fill();
+
+  // ── 3. Internal flow streaks (vertical lines inside cone) ──
+  const streakCount=5+Math.floor(power*6);
+  for(let i=0;i<streakCount;i++){
+    const frac=(i+0.5)/streakCount;
+    const y1=-nearHalf+(nearHalf*2)*frac;
+    const y2=-farHalf+(farHalf*2)*frac;
+    const waveOff=Math.sin(t*4+i*1.7)*1.5*power;
+
+    ctx.globalAlpha=0.15+power*0.15;
+    ctx.strokeStyle='rgba(200,235,255,0.5)';
+    ctx.lineWidth=0.6+power*0.5;
+    ctx.beginPath();
+    ctx.moveTo(2,y1);
+    // Slight curve to show flow
+    const midX=coneLen*0.45;
+    const midY=(y1+y2)/2+waveOff;
+    ctx.quadraticCurveTo(midX,midY,coneLen*0.8,y2);
+    ctx.stroke();
+  }
+
+  // ── 4. Bright highlight edge lines (cone outline) ──
+  ctx.globalAlpha=0.4+power*0.2;
+  ctx.strokeStyle='rgba(180,230,255,0.6)';
+  ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(0,-nearHalf);ctx.lineTo(coneLen*0.85,-farHalf);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,nearHalf);ctx.lineTo(coneLen*0.85,farHalf);ctx.stroke();
+
+  // ── 5. Bright center flow line ──
+  ctx.globalAlpha=0.3*power;
+  ctx.strokeStyle='rgba(220,245,255,0.5)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(2,0);
+  for(let i=1;i<=10;i++){
+    const prog=i/10;
+    const wx=prog*coneLen*0.85;
+    const wy=Math.sin(t*3+i*0.8)*2*power*(1-prog*0.5);
+    ctx.lineTo(wx,wy);
+  }
+  ctx.stroke();
+
+  // ── 6. Propeller shaft base ──
+  // Shaft ring
+  ctx.globalAlpha=0.9;
+  ctx.strokeStyle=isPort?'#c85050':'#40a868';
+  ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-1,-nearHalf-3);ctx.lineTo(-1,nearHalf+3);ctx.stroke();
+
+  // Prop disc
+  ctx.fillStyle=isPort?'rgba(200,60,60,0.4)':'rgba(50,180,90,0.4)';
+  ctx.strokeStyle=isPort?'#d04040':'#30b060';
+  ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(-3,0,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+
+  // Spinning indicator inside prop disc
+  ctx.globalAlpha=0.6;
+  ctx.strokeStyle=isPort?'rgba(255,100,100,0.6)':'rgba(80,255,140,0.6)';
+  ctx.lineWidth=1;
+  for(let b=0;b<3;b++){
+    const ba=t*2+b*Math.PI*2/3;
+    ctx.beginPath();
+    ctx.moveTo(-3,0);
+    ctx.lineTo(-3+Math.cos(ba)*3.5,Math.sin(ba)*3.5);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // ── P / S label (world space) ──
+  const perpC=Math.cos(angle+Math.PI/2),perpS=Math.sin(angle+Math.PI/2);
+  ctx.save();
+  ctx.globalAlpha=0.85;
+  ctx.font='bold 11px "JetBrains Mono",monospace';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(isPort){
+    ctx.fillStyle='#e05050';
+    ctx.fillText('P',ox+perpC*15,oy+perpS*15);
+  }else{
+    ctx.fillStyle='#40c870';
+    ctx.fillText('S',ox-perpC*15,oy-perpS*15);
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════
+// ENGINE INFO CARD — follows tugboat
+// ═══════════════════════════════════════════════════════════
+function drawEngineCard(W,H){
+  const p=PH[cur];
+  const tx=W*tug.x, ty=H*tug.y, rot=tug.r;
+  const cardW=115,cardH=38;
+  // Position card well away from hull — offset perpendicular to starboard side
+  const cA=Math.cos(rot),sA=Math.sin(rot);
+  let cx=tx+sA*70+cA*10, cy=ty-cA*70+sA*10;
+  cx=Math.max(4,Math.min(W-cardW-4,cx));
+  cy=Math.max(4,Math.min(H-cardH-4,cy));
+
+  ctx.save();
+  // Thin connector line from tug to card
+  ctx.strokeStyle='rgba(255,136,68,0.12)';ctx.lineWidth=0.7;ctx.setLineDash([2,3]);
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(cx+cardW/2,cy+cardH/2);ctx.stroke();ctx.setLineDash([]);
+
+  ctx.globalAlpha=0.8;ctx.fillStyle='rgba(6,14,28,0.85)';ctx.strokeStyle='rgba(255,136,68,0.2)';ctx.lineWidth=0.8;
+  ctx.beginPath();ctx.roundRect(cx,cy,cardW,cardH,4);ctx.fill();ctx.stroke();
+  ctx.globalAlpha=1;
+
+  const pad=5;let ry=cy+pad+7;
+  ctx.font='bold 8px "JetBrains Mono",monospace';ctx.textAlign='left';
+  const m=p.mode||'AH';
+  const mLabel=m==='AS'?'AS':m==='AH'?'AH':'';
+
+  // Line 1: STR P/S with AH/AS
+  ctx.fillStyle='#6a8a9a';ctx.fillText('STR',cx+pad,ry);
+  if(mLabel){ctx.fillStyle=m==='AS'?'#ff6666':'#6ac0e0';ctx.fillText(mLabel,cx+pad+22,ry);}
+  ctx.fillStyle='#d06060';ctx.fillText('P:'+p.pStr+'°',cx+pad+22+(mLabel?18:0),ry);
+  ctx.fillStyle='#30b060';ctx.fillText('S:'+p.sStr+'°',cx+pad+56+(mLabel?8:0),ry);
+
+  ry+=12;
+  // Line 2: CPP + RPM
+  ctx.fillStyle='#6a8a9a';ctx.fillText('CPP',cx+pad,ry);
+  ctx.fillStyle='#e8c840';ctx.fillText(p.pCPP+'°/'+p.sCPP+'°',cx+pad+22,ry);
+  ctx.fillStyle='#ff8844';ctx.fillText('R:'+p.rpm,cx+pad+60,ry);
+
+  ctx.restore();
+}
+
+
+function drawAnnotations(W,H){
+  const tx=W*tug.x, ty=H*tug.y;
+  const lines=[];
+  if(cur===0){
+    lines.push({t:'STR: AH BOTH 90°',c:'#00d4ff'});
+    lines.push({t:'CPP: BOTH 20°',c:'#00ff88'});
+    lines.push({t:'Speed: 5~6 Knots',c:'#ff8844'});
+  } else if(cur===1){
+    lines.push({t:'STR: AH BOTH 90°',c:'#00d4ff'});
+    lines.push({t:'Prepare for Turn',c:'#ff8844'});
+  } else if(cur===2){
+    lines.push({t:'STR: AH P80° / AH S90° → Turn Start',c:'#ffd500'});
+    lines.push({t:'CPP: BOTH 20°',c:'#00ff88'});
+    lines.push({t:'Turning Inertia Begins',c:'#ff8844'});
+  } else if(cur===3){
+    lines.push({t:'STR: AH P70° / AH S90° → Deeper Turn',c:'#ffd500'});
+    lines.push({t:'CPP: BOTH 20°',c:'#00ff88'});
+  } else if(cur===4){
+    lines.push({t:'STR: BOTH 0° (Neutral)',c:'#ffd500'});
+    lines.push({t:'CPP: P 5° / S 10°',c:'#00d4ff'});
+    lines.push({t:'Coasting on Inertia',c:'#ff8844'});
+  } else if(cur===5){
+    lines.push({t:'Observe Bow & Stbd Gaps',c:'#ff4455'});
+    lines.push({t:'Port CPP 20° → Arrest Thrust',c:'#ffd500'});
+  } else if(cur===6){
+    lines.push({t:'STR: BOTH 0°, CPP: BOTH 5°',c:'#00ff88'});
+    lines.push({t:'Position: 40 m Along Barge',c:'#00d4ff'});
+  } else if(cur===7){
+    lines.push({t:'STR: AS P70° / AS S90°',c:'#ff6666'});
+    lines.push({t:'CPP: BOTH 15° — Astern Hold',c:'#00ff88'});
+    lines.push({t:'SECURED ALONGSIDE',c:'#ff8844'});
+  }
+
+  // Position labels below or above tug depending on location
+  const above = ty < H*0.45;
+  const baseY = above ? ty+50 : ty-20-lines.length*18;
+  const baseX = Math.max(tx-30, 10);
+  lines.forEach((l,i)=>{
+    drawTag(baseX, baseY+i*18, l.t, l.c);
+  });
+}
+
+function drawTag(x,y,text,color){
+  ctx.font='600 clamp(8px,0.75vw,10px) "IBM Plex Sans",sans-serif';
+  const w=ctx.measureText(text).width+14;
+  ctx.fillStyle='rgba(4,12,24,0.75)';
+  ctx.beginPath();ctx.roundRect(x-4,y-11,w,17,4);ctx.fill();
+  ctx.fillStyle=color;ctx.textAlign='left';
+  ctx.fillText(text,x+3,y+1);
+}
+
+function mainDraw(){
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  drawPath(W,H);
+  drawDistMarkers(W,H);
+  drawBarge(W,H);
+  drawInertiaArc(W,H);
+  drawPhaseRing(W,H);
+  drawTugboat(W,H);
+  drawPropWash(W,H);
+  drawEngineCard(W,H);
+  drawAnnotations(W,H);
+  frame++;
+  requestAnimationFrame(mainDraw);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+upUI();
+drawSea();
+mainDraw();
+</script>
+</body>
+</html>
